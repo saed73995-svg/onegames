@@ -53,6 +53,9 @@ h2{font-size:15px;color:#c9b7b0;margin:22px 0 10px;font-weight:600}
     <h2>ألعابي</h2>
     <div id="list"></div>
     <div id="empty">مفيش ألعاب لسه. اضغط "اختر لعبة" واختار ملف ROM من موبايلك.</div>
+    <h2>ألعاب مجانية</h2>
+    <div id="free"></div>
+
     <p class="hint">بيشتغل أوفلاين بعد أول تحميل، وكل حاجة على جهازك — مفيش رفع لأي سيرفر.</p>
   </main>
 </div>
@@ -102,6 +105,39 @@ document.getElementById("file").onchange=function(e){
   put({id:id,name:f.name,system:sys,added:Date.now(),blob:f}).then(function(){e.target.value="";refresh();});
 };
 
+
+var FREE=[
+ {f:"games/tobudx.gb",n:"Tobu Tobu Girl Deluxe",sys:"gb",label:"Game Boy",lic:"MIT / CC BY 4.0"},
+ {f:"games/libbet.gb",n:"Libbet and the Magic Floor",sys:"gb",label:"Game Boy",lic:"zlib"},
+ {f:"games/nesert.nes",n:"NESert Golfing",sys:"nes",label:"NES",lic:"CC BY 4.0"},
+ {f:"games/dabg.nes",n:"Double Action Blaster Guys",sys:"nes",label:"NES",lic:"zlib"},
+ {f:"games/sbc.nes",n:"Big City Sliding Blaster",sys:"nes",label:"NES",lic:"zlib"},
+ {f:"games/snek.nes",n:"Snek",sys:"nes",label:"NES",lic:"MIT"}
+];
+
+function renderFree(){
+  var el=document.getElementById("free"); if(!el)return; el.innerHTML="";
+  FREE.forEach(function(g){
+    var d=document.createElement("div"); d.className="item";
+    d.innerHTML='<div class="nm"><b>'+esc(g.n)+'</b><span>'+esc(g.label)+' • '+esc(g.lic)+'</span></div><button data-free="'+g.f+'">نزّل</button>';
+    el.appendChild(d);
+  });
+  el.querySelectorAll("[data-free]").forEach(function(b){
+    b.onclick=function(){
+      var g=FREE.filter(function(x){return x.f===b.getAttribute("data-free");})[0];
+      b.textContent="بينزل…"; b.disabled=true;
+      fetch(g.f).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.blob(); })
+        .then(function(blob){
+          var id="g"+Date.now();
+          return put({id:id,name:g.n+" ("+g.f.split(".").pop()+")",system:g.sys,added:Date.now(),blob:blob}).then(function(){
+            location.hash="play/"+id; location.reload();
+          });
+        })
+        .catch(function(e){ b.textContent="فشل، جرب تاني"; b.disabled=false; });
+    };
+  });
+}
+
 document.getElementById("back").onclick=function(){location.hash="";location.reload();};
 document.getElementById("fs").onclick=function(){
   var el=document.documentElement;
@@ -138,7 +174,7 @@ openDB().then(function(d){
       var g=list.filter(function(x){return x.id===id;})[0];
       if(g){startPlayer(g);}else{location.hash="";location.reload();}
     });
-  }else{refresh();}
+  }else{refresh();renderFree();}
 });
 </script>
 </body>

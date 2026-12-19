@@ -1,0 +1,30 @@
+Free games bundled with this app
+================================
+
+All six games are homebrew released by their authors under licences that allow
+sharing. Files are unmodified. Sources below.
+
+Tobu Tobu Girl Deluxe (tobudx.gb) -- Game Boy / Game Boy Color
+  Tangram Games (Simon Larsen). Code MIT; graphics, text, sound and music CC BY 4.0.
+  Source: https://github.com/SimonLarsen/tobutobugirl-dx
+  From:   https://tangramgames.itch.io/tobu-tobu-girl-deluxe
+
+Libbet and the Magic Floor (libbet.gb) -- Game Boy
+  Damian Yerrick, after Martin Korth's Magic Floor. zlib licence.
+  Source: https://github.com/pinobatch/libbet
+
+NESert Golfing (nesert.nes) -- NES
+  Brad Smith. CC BY 4.0.
+  Source: https://retro-metro.xyz/homebrew/
+
+Double Action Blaster Guys (dabg.nes) -- NES
+  NovaSquirrel. zlib licence.
+  Source: https://retro-metro.xyz/homebrew/
+
+Big City Sliding Blaster (sbc.nes) -- NES
+  NovaSquirrel. zlib licence.
+  Source: https://retro-metro.xyz/homebrew/
+
+Snek (snek.nes) -- NES
+  Zorchenhimer. MIT licence.
+  Source: https://retro-metro.xyz/homebrew/
