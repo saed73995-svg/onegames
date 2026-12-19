@@ -167,7 +167,7 @@ function startPlayer(g){
 
 openDB().then(function(d){
   db=d;
-  var h=location.hash||"";
+  var h=(location.hash||"").replace(/^#/,"");
   if(h.indexOf("play/")===0){
     var id=h.slice(5);
     all().then(function(list){
