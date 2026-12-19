@@ -56,6 +56,9 @@ h2{font-size:15px;color:#c9b7b0;margin:22px 0 10px;font-weight:600}
     <h2>ألعاب مجانية</h2>
     <div id="free"></div>
 
+    <h2>مواقع ألعاب مجانية</h2>
+    <div id="sites"></div>
+
     <p class="hint">بيشتغل أوفلاين بعد أول تحميل، وكل حاجة على جهازك — مفيش رفع لأي سيرفر.</p>
   </main>
 </div>
@@ -115,6 +118,25 @@ var FREE=[
  {f:"games/snek.nes",n:"Snek",sys:"nes",label:"NES",lic:"MIT"}
 ];
 
+
+var SITES=[
+ ["https://hh.gbdev.io/","Homebrew Hub","أكبر أرشيف homebrew — جيم بوي وGBA وNES (١٦٠٠+ لعبة)"],
+ ["https://pdroms.de","PDRoms","ألعاب homebrew لكل الأجهزة القديمة، تنزيل مباشر"],
+ ["https://retro-metro.xyz/homebrew/","Retro Metro","ألعاب بتراخيص مفتوحة، تنزيل مجاني"],
+ ["https://gbatemp.net/download/categories/games.139/","GBAtemp","٦٠٠+ لعبة homebrew للـGame Boy Advance"],
+ ["https://hub.retropa.com/homebrew","Retropa PackHub","ألعاب قانونية لكل جهاز، مع الترخيص"],
+ ["https://retrobrews.github.io/","RetroBrews","لستة ألعاب freeware بتشتغل على المحاكيات"]
+];
+function renderSites(){
+  var el=document.getElementById("sites"); if(!el)return; el.innerHTML="";
+  SITES.forEach(function(x){
+    var a=document.createElement("a"); a.className="item"; a.href=x[0]; a.target="_blank"; a.rel="noopener";
+    a.style.textDecoration="none"; a.style.color="inherit";
+    a.innerHTML='<div class="nm"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div><button>افتح</button>';
+    el.appendChild(a);
+  });
+}
+
 function renderFree(){
   var el=document.getElementById("free"); if(!el)return; el.innerHTML="";
   FREE.forEach(function(g){
@@ -165,6 +187,7 @@ function startPlayer(g){
   document.body.appendChild(s);
 }
 
+renderFree();renderSites();
 openDB().then(function(d){
   db=d;
   var h=(location.hash||"").replace(/^#/,"");
@@ -174,7 +197,7 @@ openDB().then(function(d){
       var g=list.filter(function(x){return x.id===id;})[0];
       if(g){startPlayer(g);}else{location.hash="";location.reload();}
     });
-  }else{refresh();renderFree();}
+  }else{refresh();}
 });
 </script>
 </body>
