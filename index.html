@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0f0c">
+<title>محاكي الألعاب</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1a0f0c;color:#f4ece7;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#241512;border-bottom:1px solid #3a241f}
+header h1{font-size:19px;margin:0;font-weight:700}
+header .sp{flex:1}
+main{padding:16px;flex:1}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:16px;font-size:17px;font-weight:700;color:#fff;background:#c62828;cursor:pointer}
+.btn.alt{background:#3a241f;color:#f4ece7}
+.btn:active{transform:scale(.99)}
+.row{display:flex;gap:10px;margin-top:12px}
+.row .btn{width:auto;flex:1}
+select{width:100%;margin-top:12px;padding:14px;border-radius:14px;background:#2b1a16;color:#f4ece7;border:1px solid #4a2f28;font-size:16px}
+h2{font-size:15px;color:#c9b7b0;margin:22px 0 10px;font-weight:600}
+#list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;background:#241512;border:1px solid #3a241f;border-radius:14px;padding:12px 14px}
+.item .nm{flex:1;overflow:hidden}
+.item .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .nm span{font-size:12px;color:#9c8a84}
+.item button{border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;background:#c62828;color:#fff}
+.item button.del{background:#3a241f;color:#d8c6c0}
+#empty{color:#8d7a74;font-size:14px;padding:8px 2px}
+#player{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:50}
+#player.on{display:flex}
+#pbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#241512}
+#pbar b{font-size:13px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pbar button{border:0;background:#3a241f;color:#f4ece7;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}
+#gamewrap{flex:1;min-height:0;background:#000;display:flex}
+#game{width:100%;height:100%}
+.hint{font-size:12px;color:#8d7a74;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>🎮 محاكي الألعاب</h1><div class="sp"></div></header>
+  <main>
+    <button class="btn" id="pick">اختر لعبة (ROM)</button>
+    <input type="file" id="file" accept=".nes,.smc,.sfc,.gba,.gb,.gbc,.n64,.z64,.v64,.md,.gen,.bin,.sms,.gg,.cue,.chd,.pbp,.iso,.cso,.zip,.7z,.vb,.lnx" hidden>
+    <select id="sys"></select>
+    <div class="row">
+      <button class="btn alt" id="install" hidden>تثبيت على الشاشة</button>
+    </div>
+    <h2>ألعابي</h2>
+    <div id="list"></div>
+    <div id="empty">مفيش ألعاب لسه. اضغط "اختر لعبة" واختار ملف ROM من موبايلك.</div>
+    <p class="hint">بيشتغل أوفلاين بعد أول تحميل، وكل حاجة على جهازك — مفيش رفع لأي سيرفر.</p>
+  </main>
+</div>
+
+<div id="player">
+  <div id="pbar"><button id="back">رجوع</button><b id="pname"></b><button id="fs">ملء الشاشة</button></div>
+  <div id="gamewrap"><div id="game"></div></div>
+</div>
+
+<script>
+var SYSTEMS=[["nes","NES / Famicom"],["snes","Super Nintendo"],["gba","Game Boy Advance"],["gb","Game Boy / Color"],["n64","Nintendo 64"],["segaMD","Sega Mega Drive"],["segaGG","Game Gear"],["segaMS","Master System"],["segaCD","Sega CD"],["psx","PlayStation"],["psp","PSP"],["arcade","Arcade"],["atari2600","Atari 2600"],["lynx","Atari Lynx"],["vb","Virtual Boy"]];
+var EXT={nes:"nes",smc:"snes",sfc:"snes",gba:"gba",gb:"gb",gbc:"gb",n64:"n64",z64:"n64",v64:"n64",md:"segaMD",gen:"segaMD",bin:"segaMD",sms:"segaMS",gg:"segaGG",cue:"psx",chd:"psx",pbp:"psx",iso:"psx",cso:"psp",vb:"vb",lnx:"lynx"};
+
+var sel=document.getElementById("sys");
+SYSTEMS.forEach(function(s){var o=document.createElement("option");o.value=s[0];o.textContent=s[1];sel.appendChild(o);});
+
+var db=null;
+function openDB(){return new Promise(function(res,rej){var r=indexedDB.open("onegames",1);r.onupgradeneeded=function(){r.result.createObjectStore("roms",{keyPath:"id"});};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+function all(){return new Promise(function(res){var t=db.transaction("roms","readonly").objectStore("roms").getAll();t.onsuccess=function(){res(t.result||[]);};});}
+function put(o){return new Promise(function(res){var t=db.transaction("roms","readwrite").objectStore("roms").put(o);t.onsuccess=function(){res();};});}
+function del(id){return new Promise(function(res){var t=db.transaction("roms","readwrite").objectStore("roms").delete(id);t.onsuccess=function(){res();};});}
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+function render(list){
+  var el=document.getElementById("list");
+  document.getElementById("empty").style.display=list.length?"none":"block";
+  el.innerHTML="";
+  list.sort(function(a,b){return b.added-a.added;}).forEach(function(g){
+    var d=document.createElement("div");d.className="item";
+    d.innerHTML='<div class="nm"><b>'+esc(g.name)+'</b><span>'+esc(g.system)+'</span></div><button data-play="'+g.id+'">شغّل</button><button class="del" data-del="'+g.id+'">حذف</button>';
+    el.appendChild(d);
+  });
+  el.querySelectorAll("[data-play]").forEach(function(b){b.onclick=function(){location.hash="play/"+b.getAttribute("data-play");location.reload();};});
+  el.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){del(b.getAttribute("data-del")).then(refresh);};});
+}
+function refresh(){return all().then(render);}
+
+document.getElementById("pick").onclick=function(){document.getElementById("file").click();};
+document.getElementById("file").onchange=function(e){
+  var f=e.target.files[0]; if(!f)return;
+  var ext=(f.name.split(".").pop()||"").toLowerCase();
+  var sys=EXT[ext];
+  if(sys){sel.value=sys;}
+  if(!sys||ext==="zip"||ext==="7z"){sys=sel.value;}
+  var id="g"+Date.now();
+  put({id:id,name:f.name,system:sys,added:Date.now(),blob:f}).then(function(){e.target.value="";refresh();});
+};
+
+document.getElementById("back").onclick=function(){location.hash="";location.reload();};
+document.getElementById("fs").onclick=function(){
+  var el=document.documentElement;
+  if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen();}
+};
+
+var deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;var b=document.getElementById("install");b.hidden=false;b.onclick=function(){b.hidden=true;deferredPrompt.prompt();};});
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+
+function startPlayer(g){
+  document.getElementById("app").style.display="none";
+  document.getElementById("player").classList.add("on");
+  document.getElementById("pname").textContent=g.name;
+  var url=URL.createObjectURL(g.blob);
+  window.EJS_player="#game";
+  window.EJS_core=g.system;
+  window.EJS_gameUrl=url;
+  window.EJS_gameName=g.name;
+  window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";
+  window.EJS_startOnLoaded=true;
+  window.EJS_language="ar-AR";
+  var s=document.createElement("script");
+  s.src="https://cdn.emulatorjs.org/stable/data/loader.js";
+  document.body.appendChild(s);
+}
+
+openDB().then(function(d){
+  db=d;
+  var h=location.hash||"";
+  if(h.indexOf("play/")===0){
+    var id=h.slice(5);
+    all().then(function(list){
+      var g=list.filter(function(x){return x.id===id;})[0];
+      if(g){startPlayer(g);}else{location.hash="";location.reload();}
+    });
+  }else{refresh();}
+});
+</script>
+</body>
+</html>
